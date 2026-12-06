@@ -1,5 +1,4 @@
 import express from "express";
-import cors from "cors";
 import helmet from "helmet";
 import rateLimit from "express-rate-limit";
 import dotenv from "dotenv";
@@ -13,21 +12,16 @@ const app = express();
 const prisma = new PrismaClient();
 
 const PORT = process.env.PORT || 5000;
-const JWT_SECRET =
-  process.env.JWT_SECRET || "ya-basa-secret-key";
+const JWT_SECRET = process.env.JWT_SECRET;
+if (!JWT_SECRET) {
+  throw new Error("JWT_SECRET environment variable is required.");
+}
 
 // =====================================================
 // MIDDLEWARE
 // =====================================================
 
 app.use(helmet());
-
-app.use(
-  cors({
-    origin: true,
-    credentials: true,
-  })
-);
 
 app.use(express.json());
 
