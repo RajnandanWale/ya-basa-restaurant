@@ -4,7 +4,8 @@ import {
   BrowserRouter,
   Routes,
   Route,
-  Link
+  Link,
+  useLocation
 } from 'react-router-dom';
 
 import {
@@ -145,6 +146,8 @@ function getFallbackImage(name) {
 ========================================================= */
 
 function App() {
+  const location = useLocation();
+  const isAdminRoute = location.pathname === '/admin';
   const [cart, setCart] = useState(() => {
     try { return JSON.parse(localStorage.getItem('ya_basa_cart') || '[]'); }
     catch { return []; }
@@ -190,9 +193,9 @@ function App() {
         .map((item) =>
           item.id === id
             ? {
-                ...item,
-                q: item.q + amount
-              }
+              ...item,
+              q: item.q + amount
+            }
             : item
         )
         .filter((item) => item.q > 0)
@@ -208,6 +211,7 @@ function App() {
   return (
     <div>
       <Navbar
+        isAdminRoute={isAdminRoute}
         count={cart.reduce(
           (sum, item) => sum + item.q,
           0
@@ -272,7 +276,7 @@ function App() {
         />
       </Routes>
 
-      <Footer />
+      {!isAdminRoute && <Footer />}
 
       {open && (
         <Cart
@@ -290,7 +294,7 @@ function App() {
    NAVBAR
 ========================================================= */
 
-function Navbar({ count, onCart }) {
+function Navbar({ count, onCart, isAdminRoute }) {
   const [mobileOpen, setMobileOpen] =
     useState(false);
 
@@ -298,7 +302,7 @@ function Navbar({ count, onCart }) {
     setMobileOpen(false);
 
   return (
-    <header className="nav">
+    <header className={`nav ${isAdminRoute ? 'admin-nav' : ''}`}>
       <div className="nav-inner">
 
         <Link
@@ -1433,9 +1437,8 @@ function Reserve() {
       );
 
       alert(
-        `Reservation failed: ${
-          error.message ||
-          'Please try again.'
+        `Reservation failed: ${error.message ||
+        'Please try again.'
         }`
       );
 
@@ -1662,15 +1665,15 @@ function CustomerAuth({ mode = "login" }) {
 
       const body = isRegister
         ? {
-            name,
-            email,
-            password,
-            phone
-          }
+          name,
+          email,
+          password,
+          phone
+        }
         : {
-            email,
-            password
-          };
+          email,
+          password
+        };
 
       const response = await fetch(
         `${API_BASE_URL}${endpoint}`,
@@ -1947,8 +1950,8 @@ function CustomerAuth({ mode = "login" }) {
             {loading
               ? "Please wait..."
               : isRegister
-              ? "Create Account"
-              : "Login"}
+                ? "Create Account"
+                : "Login"}
           </button>
         </form>
 
@@ -2045,95 +2048,95 @@ function Checkout({ cart, total }) {
       <span className="eyebrow dark">CHECKOUT</span>
       <h1>Almost <em>there.</em></h1>
       <p>Complete your order details and continue to payment.</p>
-      <div style={{marginBottom:"24px",padding:"16px",borderRadius:"12px",background:"#f5f5f5"}}>
-        <strong>Logged in as</strong><div style={{marginTop:"6px"}}>{customer.name}</div><div style={{marginTop:"4px",opacity:.7}}>{customer.email}</div>
+      <div style={{ marginBottom: "24px", padding: "16px", borderRadius: "12px", background: "#f5f5f5" }}>
+        <strong>Logged in as</strong><div style={{ marginTop: "6px" }}>{customer.name}</div><div style={{ marginTop: "4px", opacity: .7 }}>{customer.email}</div>
       </div>
       <form onSubmit={submit}>
         <div className="form-grid">
           <label>Customer Name<input value={customer.name || ""} readOnly /></label>
-          <label>Mobile<input type="tel" value={mobile} onChange={e=>setMobile(e.target.value)} required /></label>
+          <label>Mobile<input type="tel" value={mobile} onChange={e => setMobile(e.target.value)} required /></label>
           <label>Email<input value={customer.email || ""} readOnly /></label>
-          <label>Order Type<select value={orderType} onChange={e=>setOrderType(e.target.value)}><option value="DELIVERY">Delivery</option><option value="TAKEAWAY">Takeaway</option></select></label>
+          <label>Order Type<select value={orderType} onChange={e => setOrderType(e.target.value)}><option value="DELIVERY">Delivery</option><option value="TAKEAWAY">Takeaway</option></select></label>
         </div>
-        <label>{orderType === "DELIVERY" ? "Delivery Address" : "Pickup Note"}<textarea value={address} onChange={e=>setAddress(e.target.value)} required={orderType === "DELIVERY"} /></label>
-        <label>Special Instructions<textarea value={specialInstructions} onChange={e=>setSpecialInstructions(e.target.value)} placeholder="Any cooking or order instructions..." /></label>
-        <button className="btn dark-btn" type="submit">Continue to Payment · ₹{total}<ArrowRight size={18}/></button>
+        <label>{orderType === "DELIVERY" ? "Delivery Address" : "Pickup Note"}<textarea value={address} onChange={e => setAddress(e.target.value)} required={orderType === "DELIVERY"} /></label>
+        <label>Special Instructions<textarea value={specialInstructions} onChange={e => setSpecialInstructions(e.target.value)} placeholder="Any cooking or order instructions..." /></label>
+        <button className="btn dark-btn" type="submit">Continue to Payment · ₹{total}<ArrowRight size={18} /></button>
       </form>
     </div>
-    <OrderSummary cart={cart} total={total}/>
+    <OrderSummary cart={cart} total={total} />
   </section>;
 }
 
-function OrderSummary({cart,total}) {
-  return <aside className="order-box"><h3>Your order</h3>{cart.map(item=><div className="order-line" key={item.id}><span>{item.q} × {item.name}</span><strong>₹{item.q*Number(item.price)}</strong></div>)}<hr/><div className="order-total"><span>Total</span><strong>₹{total}</strong></div></aside>;
+function OrderSummary({ cart, total }) {
+  return <aside className="order-box"><h3>Your order</h3>{cart.map(item => <div className="order-line" key={item.id}><span>{item.q} × {item.name}</span><strong>₹{item.q * Number(item.price)}</strong></div>)}<hr /><div className="order-total"><span>Total</span><strong>₹{total}</strong></div></aside>;
 }
 
 function Payment({ cart, total, clearCart }) {
-  const [method,setMethod]=useState("COD");
-  const [checkout,setCheckout]=useState(null);
-  const [loading,setLoading]=useState(false);
-  const [error,setError]=useState("");
- useEffect(() => {
-  if (!localStorage.getItem("ya_basa_token")) {
-    sessionStorage.setItem(
-      "ya_basa_return_to",
-      "/checkout"
-    );
+  const [method, setMethod] = useState("COD");
+  const [checkout, setCheckout] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    if (!localStorage.getItem("ya_basa_token")) {
+      sessionStorage.setItem(
+        "ya_basa_return_to",
+        "/checkout"
+      );
 
-    window.location.replace("/login");
-    return;
-  }
-
-  try {
-    const c = JSON.parse(
-      sessionStorage.getItem("ya_basa_checkout") || "null"
-    );
-
-    if (!c) {
-      window.location.replace("/checkout");
+      window.location.replace("/login");
       return;
     }
 
-    setCheckout(c);
-  } catch {
-    window.location.replace("/checkout");
-  }
-}, []);
+    try {
+      const c = JSON.parse(
+        sessionStorage.getItem("ya_basa_checkout") || "null"
+      );
 
-  const cod=async()=>{
-    try{
-      setLoading(true);setError("");
-      const token=localStorage.getItem("ya_basa_token");
-      const r=await fetch(`${API_BASE_URL}/api/orders`,{method:"POST",headers:{"Content-Type":"application/json",Authorization:`Bearer ${token}`},body:JSON.stringify({items:cart.map(i=>({menuItemId:i.id,quantity:Number(i.q),price:Number(i.price)})),totalAmount:Number(total),address:checkout.address||"",phone:checkout.mobile,mobile:checkout.mobile,type:checkout.orderType,specialInstructions:checkout.specialInstructions||"",paymentMethod:"COD"})});
-      const result=await r.json().catch(()=>({}));
-      if(r.status===401){localStorage.removeItem("ya_basa_token");localStorage.removeItem("ya_basa_user");return window.location.replace("/login");}
-      if(!r.ok||!result.success) throw new Error(result.message||"Order failed");
-      const o=result.data||result.order||{};
-      sessionStorage.setItem("ya_basa_last_order",JSON.stringify({id:o.id||"",customerName:o.customerName||checkout.customer?.name||"",total:Number(o.total??total),paymentMethod:"Cash on Delivery",paymentStatus:o.paymentStatus||"PENDING",status:o.status||"PENDING"}));
-      sessionStorage.removeItem("ya_basa_checkout");clearCart();window.location.href="/order-success";
-    }catch(e){setError(e.message||"Order failed. Please try again.");}finally{setLoading(false);}
+      if (!c) {
+        window.location.replace("/checkout");
+        return;
+      }
+
+      setCheckout(c);
+    } catch {
+      window.location.replace("/checkout");
+    }
+  }, []);
+
+  const cod = async () => {
+    try {
+      setLoading(true); setError("");
+      const token = localStorage.getItem("ya_basa_token");
+      const r = await fetch(`${API_BASE_URL}/api/orders`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify({ items: cart.map(i => ({ menuItemId: i.id, quantity: Number(i.q), price: Number(i.price) })), totalAmount: Number(total), address: checkout.address || "", phone: checkout.mobile, mobile: checkout.mobile, type: checkout.orderType, specialInstructions: checkout.specialInstructions || "", paymentMethod: "COD" }) });
+      const result = await r.json().catch(() => ({}));
+      if (r.status === 401) { localStorage.removeItem("ya_basa_token"); localStorage.removeItem("ya_basa_user"); return window.location.replace("/login"); }
+      if (!r.ok || !result.success) throw new Error(result.message || "Order failed");
+      const o = result.data || result.order || {};
+      sessionStorage.setItem("ya_basa_last_order", JSON.stringify({ id: o.id || "", customerName: o.customerName || checkout.customer?.name || "", total: Number(o.total ?? total), paymentMethod: "Cash on Delivery", paymentStatus: o.paymentStatus || "PENDING", status: o.status || "PENDING" }));
+      sessionStorage.removeItem("ya_basa_checkout"); clearCart(); window.location.href = "/order-success";
+    } catch (e) { setError(e.message || "Order failed. Please try again."); } finally { setLoading(false); }
   };
-  if(!checkout) return <section className="checkout"><div><span className="eyebrow dark">PAYMENT</span><h1>Preparing <em>payment.</em></h1></div></section>;
+  if (!checkout) return <section className="checkout"><div><span className="eyebrow dark">PAYMENT</span><h1>Preparing <em>payment.</em></h1></div></section>;
   return <section className="checkout"><div><span className="eyebrow dark">PAYMENT</span><h1>Choose how to <em>pay.</em></h1><p>Confirm your payment method before we send your order to the kitchen.</p>
-    {error&&<div style={{padding:"14px",marginBottom:"20px",background:"#fff0f0",color:"#b42318",borderRadius:"8px"}}>{error}</div>}
-    <div style={{display:"grid",gap:"12px",margin:"25px 0"}}>
-      <label style={{padding:"18px",border:method==="COD"?"2px solid #171717":"1px solid #ddd",borderRadius:"12px"}}><input type="radio" checked={method==="COD"} onChange={()=>setMethod("COD")}/> <strong>Cash on Delivery</strong></label>
-      <label style={{padding:"18px",border:method==="ONLINE"?"2px solid #171717":"1px solid #ddd",borderRadius:"12px"}}><input type="radio" checked={method==="ONLINE"} onChange={()=>setMethod("ONLINE")}/> <strong>Online Payment</strong><div style={{marginTop:"5px",opacity:.7}}>Razorpay requires backend test keys/endpoints.</div></label>
+    {error && <div style={{ padding: "14px", marginBottom: "20px", background: "#fff0f0", color: "#b42318", borderRadius: "8px" }}>{error}</div>}
+    <div style={{ display: "grid", gap: "12px", margin: "25px 0" }}>
+      <label style={{ padding: "18px", border: method === "COD" ? "2px solid #171717" : "1px solid #ddd", borderRadius: "12px" }}><input type="radio" checked={method === "COD"} onChange={() => setMethod("COD")} /> <strong>Cash on Delivery</strong></label>
+      <label style={{ padding: "18px", border: method === "ONLINE" ? "2px solid #171717" : "1px solid #ddd", borderRadius: "12px" }}><input type="radio" checked={method === "ONLINE"} onChange={() => setMethod("ONLINE")} /> <strong>Online Payment</strong><div style={{ marginTop: "5px", opacity: .7 }}>Razorpay requires backend test keys/endpoints.</div></label>
     </div>
-    <button className="btn dark-btn" disabled={loading} onClick={method==="COD"?cod:()=>setError("Online payment needs Razorpay backend endpoints and test keys. Cash on Delivery is available now.")}>{loading?"Placing Order...":method==="COD"?`Place COD Order · ₹${total}`:`Pay Online · ₹${total}`} {!loading&&<ArrowRight size={18}/>}</button>
-  </div><OrderSummary cart={cart} total={total}/></section>;
+    <button className="btn dark-btn" disabled={loading} onClick={method === "COD" ? cod : () => setError("Online payment needs Razorpay backend endpoints and test keys. Cash on Delivery is available now.")}>{loading ? "Placing Order..." : method === "COD" ? `Place COD Order · ₹${total}` : `Pay Online · ₹${total}`} {!loading && <ArrowRight size={18} />}</button>
+  </div><OrderSummary cart={cart} total={total} /></section>;
 }
 
-function OrderSuccess(){
-  const [order,setOrder]=useState(null);useEffect(()=>{try{setOrder(JSON.parse(sessionStorage.getItem("ya_basa_last_order")||"null"));}catch{}},[]);
-  if(!order)return <section className="reserve-page"><div className="reserve-card"><div className="success"><h2>No recent order found</h2><Link className="btn dark-btn" to="/my-orders">View My Orders</Link></div></div></section>;
-  return <section className="reserve-page"><div className="reserve-card"><div className="success"><CheckCircle2 size={54}/><h2>Order placed successfully</h2><p>Thanks {order.customerName}. Your order has been received.</p>{order.id&&<div className="order-line"><span>Order ID</span><strong>{order.id}</strong></div>}<div className="order-line"><span>Total</span><strong>₹{order.total}</strong></div><div className="order-line"><span>Payment</span><strong>{order.paymentMethod}</strong></div><div className="order-line"><span>Payment Status</span><strong>{order.paymentStatus}</strong></div><div className="order-line"><span>Order Status</span><strong>{order.status}</strong></div><div style={{display:"flex",gap:"12px",justifyContent:"center",flexWrap:"wrap",marginTop:"25px"}}><Link className="btn dark-btn" to="/my-orders">View My Orders</Link><Link className="btn outline" to="/menu">Continue Browsing Menu</Link></div></div></div></section>;
+function OrderSuccess() {
+  const [order, setOrder] = useState(null); useEffect(() => { try { setOrder(JSON.parse(sessionStorage.getItem("ya_basa_last_order") || "null")); } catch { } }, []);
+  if (!order) return <section className="reserve-page"><div className="reserve-card"><div className="success"><h2>No recent order found</h2><Link className="btn dark-btn" to="/my-orders">View My Orders</Link></div></div></section>;
+  return <section className="reserve-page"><div className="reserve-card"><div className="success"><CheckCircle2 size={54} /><h2>Order placed successfully</h2><p>Thanks {order.customerName}. Your order has been received.</p>{order.id && <div className="order-line"><span>Order ID</span><strong>{order.id}</strong></div>}<div className="order-line"><span>Total</span><strong>₹{order.total}</strong></div><div className="order-line"><span>Payment</span><strong>{order.paymentMethod}</strong></div><div className="order-line"><span>Payment Status</span><strong>{order.paymentStatus}</strong></div><div className="order-line"><span>Order Status</span><strong>{order.status}</strong></div><div style={{ display: "flex", gap: "12px", justifyContent: "center", flexWrap: "wrap", marginTop: "25px" }}><Link className="btn dark-btn" to="/my-orders">View My Orders</Link><Link className="btn outline" to="/menu">Continue Browsing Menu</Link></div></div></div></section>;
 }
 
-function MyOrders(){
-  const [orders,setOrders]=useState([]),[loading,setLoading]=useState(true),[error,setError]=useState("");
-  useEffect(()=>{(async()=>{const token=localStorage.getItem("ya_basa_token");if(!token)return window.location.replace("/login");try{const r=await fetch(`${API_BASE_URL}/api/orders`,{headers:{Authorization:`Bearer ${token}`}});const x=await r.json().catch(()=>({}));if(r.status===401){localStorage.removeItem("ya_basa_token");localStorage.removeItem("ya_basa_user");return window.location.replace("/login");}if(!r.ok||!x.success)throw new Error(x.message||"Unable to load orders");setOrders(Array.isArray(x.data)?x.data:[]);}catch(e){setError(e.message);}finally{setLoading(false);}})();},[]);
-  return <section className="menu-page"><div className="menu-hero"><span className="eyebrow">YOUR ORDERS</span><h1>My <em>Orders.</em></h1></div><div className="section">{loading?<div className="menu-status"><h3>Loading your orders...</h3></div>:error?<div className="menu-status"><h3>Unable to load orders</h3><p>{error}</p></div>:!orders.length?<div className="menu-status"><h3>No orders yet</h3><Link className="btn dark-btn" to="/menu">Explore Menu</Link></div>:<div style={{display:"grid",gap:"20px"}}>{orders.map(o=><div className="panel" key={o.id}><div style={{display:"flex",justifyContent:"space-between",gap:"20px",flexWrap:"wrap"}}><div><span className="eyebrow dark">ORDER</span><h3>{o.id}</h3><small>{o.createdAt?new Date(o.createdAt).toLocaleString():""}</small></div><div><strong>{o.status}</strong><div>₹{Number(o.total||0)}</div></div></div>{(o.items||[]).map(i=><div className="order-line" key={i.id}><span>{i.quantity} × {i.menuItem?.name||"Menu item"}</span><strong>₹{Number(i.unitPrice||0)*Number(i.quantity||0)}</strong></div>)}<hr/><div className="order-line"><span>Order Type</span><strong>{o.type||"—"}</strong></div><div className="order-line"><span>Payment Status</span><strong>{o.paymentStatus||"PENDING"}</strong></div></div>)}</div>}</div></section>;
+function MyOrders() {
+  const [orders, setOrders] = useState([]), [loading, setLoading] = useState(true), [error, setError] = useState("");
+  useEffect(() => { (async () => { const token = localStorage.getItem("ya_basa_token"); if (!token) return window.location.replace("/login"); try { const r = await fetch(`${API_BASE_URL}/api/orders`, { headers: { Authorization: `Bearer ${token}` } }); const x = await r.json().catch(() => ({})); if (r.status === 401) { localStorage.removeItem("ya_basa_token"); localStorage.removeItem("ya_basa_user"); return window.location.replace("/login"); } if (!r.ok || !x.success) throw new Error(x.message || "Unable to load orders"); setOrders(Array.isArray(x.data) ? x.data : []); } catch (e) { setError(e.message); } finally { setLoading(false); } })(); }, []);
+  return <section className="menu-page"><div className="menu-hero"><span className="eyebrow">YOUR ORDERS</span><h1>My <em>Orders.</em></h1></div><div className="section">{loading ? <div className="menu-status"><h3>Loading your orders...</h3></div> : error ? <div className="menu-status"><h3>Unable to load orders</h3><p>{error}</p></div> : !orders.length ? <div className="menu-status"><h3>No orders yet</h3><Link className="btn dark-btn" to="/menu">Explore Menu</Link></div> : <div style={{ display: "grid", gap: "20px" }}>{orders.map(o => <div className="panel" key={o.id}><div style={{ display: "flex", justifyContent: "space-between", gap: "20px", flexWrap: "wrap" }}><div><span className="eyebrow dark">ORDER</span><h3>{o.id}</h3><small>{o.createdAt ? new Date(o.createdAt).toLocaleString() : ""}</small></div><div><strong>{o.status}</strong><div>₹{Number(o.total || 0)}</div></div></div>{(o.items || []).map(i => <div className="order-line" key={i.id}><span>{i.quantity} × {i.menuItem?.name || "Menu item"}</span><strong>₹{Number(i.unitPrice || 0) * Number(i.quantity || 0)}</strong></div>)}<hr /><div className="order-line"><span>Order Type</span><strong>{o.type || "—"}</strong></div><div className="order-line"><span>Payment Status</span><strong>{o.paymentStatus || "PENDING"}</strong></div></div>)}</div>}</div></section>;
 }
 
 /* =========================================================
@@ -2600,6 +2603,29 @@ function AdminDashboard({
 
   const [reservations, setReservations] =
     useState([]);
+  // Customers section
+  const [customerSearch, setCustomerSearch] =
+    useState('');
+
+  // Settings - password management
+  const [passwordForm, setPasswordForm] =
+    useState({
+      currentPassword: '',
+      newPassword: '',
+      confirmPassword: ''
+    });
+
+  const [passwordSaving, setPasswordSaving] =
+    useState(false);
+
+  const [passwordMessage, setPasswordMessage] =
+    useState('');
+
+  const [passwordError, setPasswordError] =
+    useState('');
+
+  const [showPasswords, setShowPasswords] =
+    useState(false);
 
   const [reservationsLoading, setReservationsLoading] =
     useState(true);
@@ -2649,8 +2675,77 @@ function AdminDashboard({
     Authorization:
       `Bearer ${token}`
   };
+  const changeAdminPassword = async (e) => {
+    e.preventDefault();
+
+    setPasswordMessage('');
+    setPasswordError('');
+
+    const {
+      currentPassword,
+      newPassword,
+      confirmPassword
+    } = passwordForm;
+
+    if (!currentPassword || !newPassword || !confirmPassword) {
+      setPasswordError('Please complete all password fields.');
+      return;
+    }
+
+    if (newPassword.length < 12) {
+      setPasswordError('New password must contain at least 12 characters.');
+      return;
+    }
+
+    if (newPassword !== confirmPassword) {
+      setPasswordError('New password and confirmation do not match.');
+      return;
+    }
+
+    try {
+      setPasswordSaving(true);
+
+      const response = await fetch(
+        `${API_BASE_URL}/api/admin/change-password`,
+        {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({
+            currentPassword,
+            newPassword
+          })
+        }
+      );
+
+      const result = await response.json().catch(() => ({}));
+
+      if (!response.ok || !result.success) {
+        throw new Error(
+          result.message || 'Password change failed.'
+        );
+      }
+
+      setPasswordForm({
+        currentPassword: '',
+        newPassword: '',
+        confirmPassword: ''
+      });
+
+      setPasswordMessage(
+        'Password changed successfully. Please log out and sign in again.'
+      );
+
+    } catch (error) {
+      setPasswordError(
+        error.message || 'Unable to change password.'
+      );
+    } finally {
+      setPasswordSaving(false);
+    }
+  };
 
   const loadData = async () => {
+
     try {
       setLoading(true);
       setError('');
@@ -3264,6 +3359,81 @@ function AdminDashboard({
       setUpdatingReservationId(null);
     }
   };
+  // Build customer directory from existing orders and reservations
+  const customerMap = new Map();
+
+  const addCustomerActivity = (record, type) => {
+    const email = String(
+      record.email || record.user?.email || ''
+    ).trim().toLowerCase();
+
+    const digits = String(
+      record.mobile || record.user?.phone || ''
+    ).replace(/\D/g, '');
+
+    const phone = digits.length >= 10
+      ? digits.slice(-10)
+      : digits;
+
+    const keys = [
+      email ? `email:${email}` : null,
+      phone ? `phone:${phone}` : null
+    ].filter(Boolean);
+
+    let customer = keys
+      .map(key => customerMap.get(key))
+      .find(Boolean);
+
+    if (!customer) {
+      customer = {
+        id: keys[0] || `${type}:${record.id}`,
+        name: record.customerName || record.name ||
+          record.user?.name || 'Guest Customer',
+        email,
+        phone,
+        orders: [],
+        reservations: [],
+        totalOrderValue: 0
+      };
+    }
+
+    if (!customer.email && email) customer.email = email;
+    if (!customer.phone && phone) customer.phone = phone;
+
+    if (type === 'order') {
+      customer.orders.push(record);
+
+      if (record.status !== 'CANCELLED') {
+        customer.totalOrderValue += Number(record.total || 0);
+      }
+    } else {
+      customer.reservations.push(record);
+    }
+
+    keys.forEach(key => customerMap.set(key, customer));
+  };
+
+  orders.forEach(order =>
+    addCustomerActivity(order, 'order')
+  );
+
+  reservations.forEach(reservation =>
+    addCustomerActivity(reservation, 'reservation')
+  );
+
+  const customerRecords = Array.from(
+    new Set(customerMap.values())
+  ).sort((a, b) => a.name.localeCompare(b.name));
+
+  const filteredCustomers = customerRecords.filter(customer => {
+    const query = customerSearch.toLowerCase().trim();
+
+    return (
+      customer.name.toLowerCase().includes(query) ||
+      customer.email.toLowerCase().includes(query) ||
+      customer.phone.includes(query)
+    );
+  });
 
   return (
     <section className="admin">
@@ -4273,22 +4443,22 @@ function AdminDashboard({
                   const statuses =
                     order.type === 'TAKEAWAY'
                       ? [
-                          'PENDING',
-                          'CONFIRMED',
-                          'PREPARING',
-                          'READY_FOR_PICKUP',
-                          'PICKED_UP',
-                          'CANCELLED'
-                        ]
+                        'PENDING',
+                        'CONFIRMED',
+                        'PREPARING',
+                        'READY_FOR_PICKUP',
+                        'PICKED_UP',
+                        'CANCELLED'
+                      ]
                       : [
-                          'PENDING',
-                          'CONFIRMED',
-                          'PREPARING',
-                          'READY',
-                          'OUT_FOR_DELIVERY',
-                          'DELIVERED',
-                          'CANCELLED'
-                        ];
+                        'PENDING',
+                        'CONFIRMED',
+                        'PREPARING',
+                        'READY',
+                        'OUT_FOR_DELIVERY',
+                        'DELIVERED',
+                        'CANCELLED'
+                      ];
 
                   return (
                     <div
@@ -4364,8 +4534,8 @@ function AdminDashboard({
                           <small>
                             {order.createdAt
                               ? new Date(
-                                  order.createdAt
-                                ).toLocaleString()
+                                order.createdAt
+                              ).toLocaleString()
                               : ''}
                           </small>
                         </div>
@@ -4390,11 +4560,11 @@ function AdminDashboard({
                                 ₹
                                 {Number(
                                   item.unitPrice ||
-                                    0
+                                  0
                                 ) *
                                   Number(
                                     item.quantity ||
-                                      0
+                                    0
                                   )}
                               </strong>
                             </div>
@@ -4509,10 +4679,10 @@ function AdminDashboard({
 
                         {updatingOrderId ===
                           order.id && (
-                          <small>
-                            Updating...
-                          </small>
-                        )}
+                            <small>
+                              Updating...
+                            </small>
+                          )}
                       </div>
                     </div>
                   );
@@ -4658,8 +4828,8 @@ function AdminDashboard({
                             <div>
                               {reservation.date
                                 ? new Date(
-                                    reservation.date
-                                  ).toLocaleDateString()
+                                  reservation.date
+                                ).toLocaleDateString()
                                 : ''}
                             </div>
 
@@ -4760,10 +4930,10 @@ function AdminDashboard({
 
                           {updatingReservationId ===
                             reservation.id && (
-                            <small>
-                              Updating...
-                            </small>
-                          )}
+                              <small>
+                                Updating...
+                              </small>
+                            )}
                         </div>
                       </div>
                     );
@@ -4775,6 +4945,328 @@ function AdminDashboard({
           </div>
 
         </div>
+        {/* =====================================================
+            CUSTOMERS SECTION
+        ===================================================== */}
+
+        <section className="panel" id="customers"
+          style={{ marginTop: '24px' }}
+        >
+          <div style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            gap: '16px',
+            flexWrap: 'wrap'
+          }}>
+            <div>
+              <span className="eyebrow dark">
+                CUSTOMER DIRECTORY
+              </span>
+              <h3>Customers</h3>
+              <p style={{ color: 'var(--muted)', fontSize: '12px' }}>
+                Customers with existing orders or reservations.
+              </p>
+            </div>
+
+            <strong>
+              {customerRecords.length} Customers
+            </strong>
+          </div>
+
+          <input
+            type="search"
+            value={customerSearch}
+            onChange={(e) => setCustomerSearch(e.target.value)}
+            placeholder="Search name, email or phone..."
+            style={{
+              width: '100%',
+              maxWidth: '450px',
+              padding: '14px',
+              border: '1px solid var(--line)',
+              borderRadius: '6px',
+              margin: '18px 0'
+            }}
+          />
+
+          {filteredCustomers.length === 0 ? (
+            <p style={{ color: 'var(--muted)' }}>
+              No matching customers found.
+            </p>
+          ) : (
+            <div style={{ display: 'grid', gap: '14px' }}>
+              {filteredCustomers.map((customer) => (
+                <article
+                  key={customer.id}
+                  style={{
+                    border: '1px solid var(--line)',
+                    borderRadius: '10px',
+                    padding: '18px'
+                  }}
+                >
+                  <div style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    gap: '15px',
+                    flexWrap: 'wrap'
+                  }}>
+                    <div>
+                      <strong style={{ fontSize: '16px' }}>
+                        {customer.name}
+                      </strong>
+
+                      {customer.email && (
+                        <p style={{ margin: '7px 0' }}>
+                          {customer.email}
+                        </p>
+                      )}
+
+                      {customer.phone && (
+                        <p style={{ margin: '5px 0' }}>
+                          {customer.phone}
+                        </p>
+                      )}
+                    </div>
+
+                    <div style={{ display: 'flex', gap: '24px' }}>
+                      <div>
+                        <strong>{customer.orders.length}</strong>
+                        <small style={{ display: 'block' }}>
+                          Orders
+                        </small>
+                      </div>
+
+                      <div>
+                        <strong>{customer.reservations.length}</strong>
+                        <small style={{ display: 'block' }}>
+                          Reservations
+                        </small>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div style={{
+                    marginTop: '14px',
+                    paddingTop: '12px',
+                    borderTop: '1px solid var(--line)',
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    flexWrap: 'wrap',
+                    gap: '10px'
+                  }}>
+                    <span>
+                      Non-cancelled order value
+                    </span>
+                    <strong>
+                      ₹{customer.totalOrderValue.toFixed(2)}
+                    </strong>
+                  </div>
+
+                  <details style={{ marginTop: '15px' }}>
+                    <summary style={{
+                      cursor: 'pointer',
+                      fontWeight: 700,
+                      fontSize: '12px'
+                    }}>
+                      View customer activity
+                    </summary>
+
+                    <div style={{ marginTop: '15px' }}>
+                      <strong>Order history</strong>
+
+                      {customer.orders.length === 0 ? (
+                        <p>No orders recorded.</p>
+                      ) : customer.orders.map((order) => (
+                        <div
+                          key={order.id}
+                          style={{
+                            padding: '10px 0',
+                            borderBottom: '1px solid var(--line)',
+                            fontSize: '12px'
+                          }}
+                        >
+                          <strong>Order: {order.id}</strong>
+                          <div>
+                            Amount: ₹{Number(order.total || 0).toFixed(2)}
+                          </div>
+                          <div>
+                            Status: {order.status?.replaceAll('_', ' ')}
+                          </div>
+                          <div>
+                            {order.createdAt
+                              ? new Date(order.createdAt).toLocaleString()
+                              : ''}
+                          </div>
+                        </div>
+                      ))}
+
+                      <strong style={{
+                        display: 'block',
+                        marginTop: '15px'
+                      }}>
+                        Reservation history
+                      </strong>
+
+                      {customer.reservations.length === 0 ? (
+                        <p>No reservations recorded.</p>
+                      ) : customer.reservations.map((reservation) => (
+                        <div
+                          key={reservation.id}
+                          style={{
+                            padding: '10px 0',
+                            borderBottom: '1px solid var(--line)',
+                            fontSize: '12px'
+                          }}
+                        >
+                          <div>
+                            Date: {reservation.date
+                              ? new Date(reservation.date).toLocaleDateString()
+                              : 'N/A'}
+                          </div>
+                          <div>Time: {reservation.time}</div>
+                          <div>Guests: {reservation.guests}</div>
+                          <div>
+                            Status: {reservation.status?.replaceAll('_', ' ')}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </details>
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
+
+        {/* =====================================================
+            ADMIN SETTINGS
+        ===================================================== */}
+
+        <section className="panel" id="settings"
+          style={{ marginTop: '24px' }}
+        >
+          <span className="eyebrow dark">
+            ACCOUNT MANAGEMENT
+          </span>
+
+          <h3>Settings</h3>
+
+          <div style={{
+            background: 'var(--paper)',
+            padding: '20px',
+            borderRadius: '8px',
+            marginTop: '18px'
+          }}>
+            <h4>Administrator account</h4>
+
+            <p>
+              <strong>Name:</strong> {user.name}
+            </p>
+
+            <p>
+              <strong>Email:</strong> {user.email}
+            </p>
+
+            <p>
+              <strong>Role:</strong> {user.role}
+            </p>
+          </div>
+
+          <div style={{ marginTop: '30px' }}>
+            <h3>Change password</h3>
+
+            <p style={{
+              color: 'var(--muted)',
+              fontSize: '13px',
+              lineHeight: 1.7
+            }}>
+              Verify your current password before setting a new one.
+              Your new password must contain at least 12 characters.
+            </p>
+
+            <form
+              onSubmit={changeAdminPassword}
+              style={{ maxWidth: '600px', marginTop: '20px' }}
+            >
+              <label>
+                Current password
+
+                <input
+                  type={showPasswords ? 'text' : 'password'}
+                  value={passwordForm.currentPassword}
+                  onChange={(e) => setPasswordForm(current => ({
+                    ...current,
+                    currentPassword: e.target.value
+                  }))}
+                  autoComplete="current-password"
+                  required
+                />
+              </label>
+
+              <label>
+                New password
+
+                <input
+                  type={showPasswords ? 'text' : 'password'}
+                  value={passwordForm.newPassword}
+                  onChange={(e) => setPasswordForm(current => ({
+                    ...current,
+                    newPassword: e.target.value
+                  }))}
+                  autoComplete="new-password"
+                  minLength={12}
+                  required
+                />
+              </label>
+
+              <label>
+                Confirm new password
+
+                <input
+                  type={showPasswords ? 'text' : 'password'}
+                  value={passwordForm.confirmPassword}
+                  onChange={(e) => setPasswordForm(current => ({
+                    ...current,
+                    confirmPassword: e.target.value
+                  }))}
+                  autoComplete="new-password"
+                  minLength={12}
+                  required
+                />
+              </label>
+
+              <button
+                type="button"
+                className="btn outline"
+                onClick={() => setShowPasswords(current => !current)}
+              >
+                {showPasswords ? 'Hide passwords' : 'Show passwords'}
+              </button>
+
+              {passwordError && (
+                <p role="alert" style={{ color: '#b42318' }}>
+                  {passwordError}
+                </p>
+              )}
+
+              {passwordMessage && (
+                <p role="status" style={{ color: '#287443' }}>
+                  {passwordMessage}
+                </p>
+              )}
+
+              <button
+                type="submit"
+                className="btn dark-btn"
+                disabled={passwordSaving}
+              >
+                {passwordSaving
+                  ? 'Updating password...'
+                  : 'Update password'}
+              </button>
+            </form>
+          </div>
+        </section>
 
       </main>
 

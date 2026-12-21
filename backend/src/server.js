@@ -108,16 +108,16 @@ function formatOrder(order) {
 
     items: Array.isArray(order.items)
       ? order.items.map((item) => ({
-          ...item,
+        ...item,
 
-          unitPrice: Number(
-            item.unitPrice
-          ),
+        unitPrice: Number(
+          item.unitPrice
+        ),
 
-          menuItem: formatMenuItem(
-            item.menuItem
-          ),
-        }))
+        menuItem: formatMenuItem(
+          item.menuItem
+        ),
+      }))
       : [],
   };
 }
@@ -439,8 +439,8 @@ app.post(
 
             phone: phone
               ? String(
-                  phone
-                ).trim()
+                phone
+              ).trim()
               : null,
           },
         });
@@ -588,7 +588,117 @@ app.post(
     }
   }
 );
+// =====================================================
+// ADMIN - CHANGE PASSWORD
+// =====================================================
 
+app.post(
+  "/api/admin/change-password",
+  adminAuth,
+  async (req, res) => {
+    try {
+      const {
+        currentPassword,
+        newPassword
+      } = req.body;
+
+      if (!currentPassword || !newPassword) {
+        return res.status(400).json({
+          success: false,
+          message: "Current and new passwords are required"
+        });
+      }
+
+      if (
+        typeof currentPassword !== "string" ||
+        typeof newPassword !== "string"
+      ) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid password format"
+        });
+      }
+
+      if (newPassword.length < 12) {
+        return res.status(400).json({
+          success: false,
+          message: "New password must contain at least 12 characters"
+        });
+      }
+
+      if (Buffer.byteLength(newPassword, "utf8") > 72) {
+        return res.status(400).json({
+          success: false,
+          message: "New password is too long"
+        });
+      }
+
+      const user = await prisma.user.findUnique({
+        where: {
+          id: req.user.id
+        }
+      });
+
+      if (!user || !["ADMIN", "STAFF"].includes(user.role)) {
+        return res.status(404).json({
+          success: false,
+          message: "Admin account not found"
+        });
+      }
+
+      const passwordMatch = await bcrypt.compare(
+        currentPassword,
+        user.passwordHash
+      );
+
+      if (!passwordMatch) {
+        return res.status(401).json({
+          success: false,
+          message: "Current password is incorrect"
+        });
+      }
+
+      const samePassword = await bcrypt.compare(
+        newPassword,
+        user.passwordHash
+      );
+
+      if (samePassword) {
+        return res.status(400).json({
+          success: false,
+          message: "Choose a different password"
+        });
+      }
+
+      const passwordHash = await bcrypt.hash(
+        newPassword,
+        12
+      );
+
+      await prisma.user.update({
+        where: {
+          id: user.id
+        },
+        data: {
+          passwordHash
+        }
+      });
+
+      return res.json({
+        success: true,
+        message: "Password changed successfully. Please log in again."
+      });
+
+    } catch (error) {
+      console.error("Admin password change error:", error);
+
+      return res.status(500).json({
+        success: false,
+        message: "Unable to change password"
+      });
+    }
+  }
+);
 // =====================================================
 // ADMIN - GET MENU
 // =====================================================
@@ -720,8 +830,8 @@ app.post(
             description:
               description != null
                 ? String(
-                    description
-                  )
+                  description
+                )
                 : "",
 
             price:
@@ -730,8 +840,8 @@ app.post(
             imageUrl:
               imageUrl != null
                 ? String(
-                    imageUrl
-                  )
+                  imageUrl
+                )
                 : "",
 
             isVeg:
@@ -747,11 +857,11 @@ app.post(
 
             isAvailable:
               isAvailable ===
-              undefined
+                undefined
                 ? true
                 : Boolean(
-                    isAvailable
-                  ),
+                  isAvailable
+                ),
 
             category: {
               connect: {
@@ -855,8 +965,8 @@ app.put(
         updateData.description =
           description !== null
             ? String(
-                description
-              )
+              description
+            )
             : "";
       }
 
@@ -1155,8 +1265,8 @@ app.post(
       const selectedType =
         String(
           type ||
-            orderType ||
-            "DELIVERY"
+          orderType ||
+          "DELIVERY"
         ).toUpperCase();
 
       if (
@@ -1196,13 +1306,13 @@ app.post(
       const cleanAddress =
         address != null
           ? String(
-              address
-            ).trim()
+            address
+          ).trim()
           : "";
 
       if (
         selectedType ===
-          "DELIVERY" &&
+        "DELIVERY" &&
         !cleanAddress
       ) {
         return res
@@ -1259,8 +1369,8 @@ app.post(
           specialInstructions:
             item.specialInstructions
               ? String(
-                  item.specialInstructions
-                ).trim()
+                item.specialInstructions
+              ).trim()
               : null,
         });
       }
@@ -1364,7 +1474,7 @@ app.post(
           (sum, item) =>
             sum +
             item.unitPrice *
-              item.quantity,
+            item.quantity,
           0
         );
 
@@ -1401,16 +1511,16 @@ app.post(
 
                 address:
                   selectedType ===
-                  "DELIVERY"
+                    "DELIVERY"
                     ? cleanAddress
                     : cleanAddress ||
-                      null,
+                    null,
 
                 specialInstructions:
                   specialInstructions
                     ? String(
-                        specialInstructions
-                      ).trim()
+                      specialInstructions
+                    ).trim()
                     : null,
 
                 subtotal,
@@ -1726,7 +1836,7 @@ app.patch(
 
       if (
         existingOrder.type ===
-          "DELIVERY" &&
+        "DELIVERY" &&
         [
           "READY_FOR_PICKUP",
           "PICKED_UP",
@@ -1745,7 +1855,7 @@ app.patch(
 
       if (
         existingOrder.type ===
-          "TAKEAWAY" &&
+        "TAKEAWAY" &&
         [
           "OUT_FOR_DELIVERY",
           "DELIVERED",
@@ -1895,10 +2005,10 @@ app.post(
 
               email: email
                 ? String(
-                    email
-                  )
-                    .trim()
-                    .toLowerCase()
+                  email
+                )
+                  .trim()
+                  .toLowerCase()
                 : "",
 
               mobile: String(
@@ -1918,8 +2028,8 @@ app.post(
               specialRequest:
                 specialRequest
                   ? String(
-                      specialRequest
-                    ).trim()
+                    specialRequest
+                  ).trim()
                   : "",
             },
           }
