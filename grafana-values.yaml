@@ -1,0 +1,30 @@
+replicas: 1
+
+admin:
+  existingSecret: grafana-admin
+  userKey: admin-user
+  passwordKey: admin-password
+
+service:
+  enabled: true
+  type: ClusterIP
+
+persistence:
+  enabled: false
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 96Mi
+  limits:
+    cpu: 200m
+    memory: 256Mi
+
+nodeSelector:
+  kubernetes.io/hostname: ip-172-31-1-169.ap-south-1.compute.internal
+
+autoscaling:
+  enabled: false
+
+serviceMonitor:
+  enabled: false
