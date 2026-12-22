@@ -280,11 +280,16 @@ ya-basa-restaurant/
 │   └── nginx.conf
 ├── k8s/
 ├── docs/
-├── docker-compose.yml
 ├── .env.example
 ├── .gitignore
+├── docker-compose.yml
+├── backend-deployment.yaml
+├── frontend-deployment.yaml
+├── db-push-job.yaml
+├── db-seed-job.yaml
+├── prometheus-values.yaml
+├── grafana-values.yaml
 └── README.md
-```
 
 ## Project Status
 
