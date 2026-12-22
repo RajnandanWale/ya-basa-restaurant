@@ -1,0 +1,18 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: ya-basa-db-push
+  namespace: ya-basa
+spec:
+  backoffLimit: 2
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: prisma-db-push
+          image: YOUR_AWS_ACCOUNT_ID.dkr.ecr.ap-south-1.amazonaws.com/ya-basa-backend:2.0
+          imagePullPolicy: Always
+          command: ["npx", "prisma", "db", "push"]
+          envFrom:
+            - secretRef:
+                name: ya-basa-secrets
