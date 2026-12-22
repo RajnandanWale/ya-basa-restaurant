@@ -58,7 +58,4 @@ Thumbs.db
 *.cors-backup
 iam_policy.json
 
-# Local backups and temporary deployment files
-*.backup
-*.cors-backup
-iam_policy.json
+
