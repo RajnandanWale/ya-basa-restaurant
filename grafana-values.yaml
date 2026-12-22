@@ -20,8 +20,7 @@ resources:
     cpu: 200m
     memory: 256Mi
 
-nodeSelector:
-  kubernetes.io/hostname: ip-172-31-1-169.ap-south-1.compute.internal
+
 
 autoscaling:
   enabled: false
